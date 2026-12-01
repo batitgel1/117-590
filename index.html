@@ -3,33 +3,190 @@
 </style></head><body><main class="app"><div class="head"><div><h1>💜 Хамтдаа үгээ цээжлэе хөөрхнөө</h1><small>Солонгос үг </small></div><b>⭐ <span id="score">0</span></b></div><section class="card" id="game"><div class="stats"><div><b id="num">1/10</b><small>Асуулт</small></div><div><b id="sec">5</b><small>Секунд</small></div><div><b id="life">❤️❤️❤️</b><small>Амь</small></div></div><div class="bar"><div class="fill" id="fill"></div></div><div class="word" id="word">사과</div><div class="choices" id="choices"></div><div class="note" id="note">Утгыг нь сонгоорой</div><div class="row"><small>Combo ×<span id="combo">1</span></small><button class="primary" id="skip">Алгасах →</button></div></section><section class="card hide" id="result"><h2 id="title">Баяр хүргэе </h2><p id="summary"></p><div class="review" id="review"></div><p><button class="primary" id="again">Дахин тоглох </button></p></section><small>.</small></main><script>
 /* ҮГЭЭ ЭНД ЗАСАХ: {ko:"한국어",mn:"Монгол утга"} */
 const WORDS=[
-{ko:"사과",mn:"Алим"},
-{ko:"설레다",mn:"Догдлох"},
-{ko:"친구",mn:"Найз"},
-{ko:"학교",mn:"Сургууль"},
-{ko:"사랑",mn:"Хайр"},
-{ko:"괜찮아",mn:"Зүгээр ээ"},
-{ko:"보고 싶어",mn:"Санаж байна"},
-{ko:"행복",mn:"Аз жаргал"},
-{ko:"바다",mn:"Далай"},
-{ko:"하늘",mn:"Тэнгэр"},
-{ko:"고양이",mn:"Муур"},
-{ko:"강아지",mn:"Нохой"},
-{ko:"음식",mn:"Хоол"},
-{ko:"물",mn:"Ус"},
-{ko:"책",mn:"Ном"},
-{ko:"예쁘다",mn:"Хөөрхөн"},
-{ko:"감사합니다",mn:"Баярлалаа"},
-{ko:"오늘",mn:"Өнөөдөр"},
-{ko:"내일",mn:"Маргааш"},
-{ko:"꿈",mn:"Мөрөөдөл"}
+{ko:"기가 막히다",mn:"хэлэх үггүй болох"},
+{ko:"기가 죽다",mn:"хулхи буух, номхрох"},
+{ko:"두 발 벌리다",mn:"хоёр хөлөө салгах, алцайлгах"},
+{ko:"발이 넓다",mn:"танил ихтэй"},
+{ko:"발이 묶이다",mn:"тушагдах, хөл уягдах"},
+{ko:"발 벗고 나서다",mn:"ханцуй шамлан орох"},
+{ko:"바람을 맞다",mn:"татгалзах"},
+{ko:"바람을 쐬다",mn:"салхилах, салхинд гарах"},
+{ko:"발목을 잡다",mn:"сул талыг нь мэдэх, ажилд дайчлах"},
+{ko:"발을 끊지 않다",mn:"холбоогоо таслахгүй байх"},
+{ko:"발을 빼다",mn:"харилцаагаа таслах"},
+{ko:"발걸음을 맞추다",mn:"алхaагаа тааруулах, хөл нийлүүлэн алхах"},
+{ko:"입이 벌어지다",mn:"ам ангайх, гайхах"},
+{ko:"입을 모으다",mn:"ам нийлүүлэн ярих"},
+{ko:"입맛에 맞다",mn:"хоолны амт таарах"},
+{ko:"입에 침이 마르다",mn:"амаа олохгүй ярих"},
+{ko:"입에 달고 다니다",mn:"амнаасаа салгахгүй байх"},
+{ko:"입만 아프다",mn:"амны гарз"},
+{ko:"입이 짧다",mn:"цамаан"},
+{ko:"진땀을 흘리다",mn:"хар хөлс цугтах"},
+{ko:"허리띠를 졸라매다",mn:"бүсээ чангалах"}, 
+{ko:"가슴에 새기다",mn:"сэтгэлд хоногших"},
+{ko:"목에 힘을 주다",mn:"бардамнах, бие тоох"},
+{ko:"가슴을 울리다",mn:"сэтгэлд хүрэх, хөдөлгөх"},
+{ko:"등 떠밀다",mn:"нүүр буруулах"},
+{ko:"앞뒤를 재다",mn:"наад цаадахыг тооцоолох"},
+{ko:"앞뒤를 안 재다",mn:"наад цаадахыг тооцоолохгүй байх"},
+{ko:"날개 돋친 듯이",mn:"маш сайн зарагдах"},
+{ko:"위아래 없다",mn:"ах захгүй"},
+{ko:"첫 단추를 잘못 끼우다",mn:"эхний алхмаа буруу хийх, буруу хөл дээрээ босох"},
+{ko:"발 디딜 틈이 없다",mn:"хөл гишгэх зайгүй"}
 ];
+
 let deck=[],i=0,score=0,combo=0,lives=3,t=5,clock,done=false,miss=[];
-const $=x=>document.getElementById(x);function mix(a){return a.sort(()=>Math.random()-.5)}
-function start(){clearInterval(clock);deck=mix([...WORDS]).slice(0,10);i=score=combo=0;lives=3;miss=[];$("game").classList.remove("hide");$("result").classList.add("hide");show()}
-function show(){if(i>=deck.length||lives<1)return finish();done=false;t=5;$("sec").textContent=t;$("num").textContent=`${i+1}/10`;$("fill").style.width=i*10+"%";$("word").textContent=deck[i].ko;$("note").textContent="Утгыг нь сонгоорой ";$("combo").textContent=Math.max(1,combo);let options=mix([deck[i],...mix(WORDS.filter(x=>x.mn!==deck[i].mn)).slice(0,3)]);$("choices").innerHTML="";options.forEach(x=>{let b=document.createElement("button");b.textContent=x.mn;b.onclick=()=>pick(b,x);$("choices").append(b)});clock=setInterval(()=>{t--;$("sec").textContent=t;if(t<=0){clearInterval(clock);miss.push(deck[i]);lives--;combo=0;$("note").textContent="Хугацаа дууслаа · "+deck[i].mn;next()}},1000)}
-function pick(b,x){if(done)return;done=true;clearInterval(clock);document.querySelectorAll("#choices button").forEach(q=>q.disabled=true);if(x.mn===deck[i].mn){b.classList.add("good");combo++;score+=10+Math.min(combo,5)*2;$("note").textContent="Зөв! Оноо нэмэгдлээ ✨"}else{b.classList.add("bad");lives--;combo=0;miss.push(deck[i]);$("note").textContent="Зөв хариулт: "+deck[i].mn;[...document.querySelectorAll("#choices button")].find(q=>q.textContent===deck[i].mn)?.classList.add("good")}next()}
-function next(){ $("score").textContent=score;$("life").textContent="❤️".repeat(lives);$("combo").textContent=Math.max(1,combo);setTimeout(()=>{i++;show()},850)}
-function finish(){clearInterval(clock);$("game").classList.add("hide");$("result").classList.remove("hide");$("title").textContent=score>=100?"Маш сайн! 🏆":"Дахиад оролдоорой! 🌟";$("summary").textContent=`${score} оноо · ${10-miss.length} зөв · ${miss.length} давтах үг`; $("review").innerHTML=miss.length?"Давтах үгс:<br>"+miss.map(x=>x.ko+" — "+x.mn).join("<br>"):"Бүх үгийг зөв хариуллаа! гайхалтай хайр юм аа"}
-$("skip").onclick=()=>{if(!done){done=true;clearInterval(clock);miss.push(deck[i]);next()}};$("again").onclick=start;start();
-</script></body></html>
+
+const $=x=>document.getElementById(x);
+
+function mix(a){
+  return a.sort(()=>Math.random()-.5);
+}
+
+function start(){
+  clearInterval(clock);
+
+  // WORDS дотор байгаа бүх үгийг асуулт болгоно
+  deck=mix([...WORDS]);
+
+  i=score=combo=0;
+  lives=3;
+  miss=[];
+
+  $("game").classList.remove("hide");
+  $("result").classList.add("hide");
+
+  show();
+}
+
+function show(){
+  // Бүх үг дууссан үед quiz дуусна
+  if(i>=deck.length)return finish();
+
+  done=false;
+  t=5;
+
+  $("sec").textContent=t;
+  $("num").textContent=`${i+1}/${deck.length}`;
+
+  // Явцын хувь
+  $("fill").style.width=(i/deck.length)*100+"%";
+
+  $("word").textContent=deck[i].ko;
+  $("note").textContent="Утгыг нь сонгоорой";
+  $("combo").textContent=Math.max(1,combo);
+
+  let options=mix([
+    deck[i],
+    ...mix(WORDS.filter(x=>x.mn!==deck[i].mn)).slice(0,3)
+  ]);
+
+  $("choices").innerHTML="";
+
+  options.forEach(x=>{
+    let b=document.createElement("button");
+    b.textContent=x.mn;
+    b.onclick=()=>pick(b,x);
+    $("choices").append(b);
+  });
+
+  clock=setInterval(()=>{
+    t--;
+    $("sec").textContent=t;
+
+    if(t<=0){
+      clearInterval(clock);
+
+      miss.push(deck[i]);
+      lives--;
+      combo=0;
+
+      $("note").textContent="Хугацаа дууслаа · "+deck[i].mn;
+
+      next();
+    }
+  },1000);
+}
+
+function pick(b,x){
+  if(done)return;
+
+  done=true;
+  clearInterval(clock);
+
+  document.querySelectorAll("#choices button").forEach(q=>{
+    q.disabled=true;
+  });
+
+  if(x.mn===deck[i].mn){
+    b.classList.add("good");
+
+    combo++;
+    score+=10+Math.min(combo,5)*2;
+
+    $("note").textContent="Зөв! Оноо нэмэгдлээ ✨";
+  }else{
+    b.classList.add("bad");
+
+    lives--;
+    combo=0;
+    miss.push(deck[i]);
+
+    $("note").textContent="Зөв хариулт: "+deck[i].mn;
+
+    [...document.querySelectorAll("#choices button")]
+      .find(q=>q.textContent===deck[i].mn)
+      ?.classList.add("good");
+  }
+
+  next();
+}
+
+function next(){
+  $("score").textContent=score;
+  $("life").textContent="❤️".repeat(Math.max(0,lives));
+  $("combo").textContent=Math.max(1,combo);
+
+  setTimeout(()=>{
+    i++;
+    show();
+  },850);
+}
+
+function finish(){
+  clearInterval(clock);
+
+  // Progress bar бүрэн дүүрнэ
+  $("fill").style.width="100%";
+
+  $("game").classList.add("hide");
+  $("result").classList.remove("hide");
+
+  $("title").textContent=
+    score>=100
+    ?"Маш сайн! 🏆"
+    :"Дахиад оролдоорой! 🌟";
+
+  $("summary").textContent=
+    `${score} оноо · ${deck.length-miss.length} зөв · ${miss.length} давтах үг`;
+
+  $("review").innerHTML=
+    miss.length
+    ?"Давтах үгс:<br>"+miss.map(x=>x.ko+" — "+x.mn).join("<br>")
+    :"Бүх үгийг зөв хариуллаа! Гайхалтай! 🎉";
+}
+
+$("skip").onclick=()=>{
+  if(!done){
+    done=true;
+    clearInterval(clock);
+    miss.push(deck[i]);
+    next();
+  }
+};
+
+$("again").onclick=start;
+
+start();
+
