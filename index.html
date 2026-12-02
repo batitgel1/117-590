@@ -1,193 +1,374 @@
-<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7867d8"><title>K-Flash Quiz</title><style>
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#f6f1ff,#fff5fa);font-family:-apple-system,sans-serif;color:#30294c}.app{max-width:480px;margin:auto;padding:20px}.head,.stats,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font-size:23px;margin:8px 0}.card{background:white;border:1px solid #eee6ff;border-radius:24px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #5544a011}.stats div{background:#f8f5ff;border-radius:14px;padding:10px;text-align:center;flex:1}.stats b{display:block;font-size:18px}.word{background:linear-gradient(135deg,#8876e7,#6652c3);color:white;border-radius:22px;text-align:center;padding:25px;margin:16px 0;font-size:38px;font-weight:800}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{border:2px solid #eee8ff;background:white;border-radius:17px;padding:15px 8px;font-size:15px;font-weight:700;color:#342d50;min-height:62px}button.good{background:#e5fff2;border-color:#64d4a3}button.bad{background:#fff0f5;border-color:#ed91b2}.primary{background:#7867d8;color:white;border:0;padding:12px 18px}.note{text-align:center;min-height:30px;color:#7867d8;font-weight:700;margin-top:12px}.bar{height:7px;background:#eee9fb;border-radius:9px;margin-top:15px;overflow:hidden}.fill{height:100%;background:#72d8b4;width:0}.hide{display:none}.review{line-height:1.8;background:#faf8ff;border-radius:14px;padding:12px;text-align:left}
-</style></head><body><main class="app"><div class="head"><div><h1>💜 Хамтдаа үгээ цээжлэе хөөрхнөө</h1><small>Солонгос үг </small></div><b>⭐ <span id="score">0</span></b></div><section class="card" id="game"><div class="stats"><div><b id="num">1/10</b><small>Асуулт</small></div><div><b id="sec">5</b><small>Секунд</small></div><div><b id="life">❤️❤️❤️</b><small>Амь</small></div></div><div class="bar"><div class="fill" id="fill"></div></div><div class="word" id="word">사과</div><div class="choices" id="choices"></div><div class="note" id="note">Утгыг нь сонгоорой</div><div class="row"><small>Combo ×<span id="combo">1</span></small><button class="primary" id="skip">Алгасах →</button></div></section><section class="card hide" id="result"><h2 id="title">Баяр хүргэе </h2><p id="summary"></p><div class="review" id="review"></div><p><button class="primary" id="again">Дахин тоглох </button></p></section><small>.</small></main><script>
-/* ҮГЭЭ ЭНД ЗАСАХ: {ko:"한국어",mn:"Монгол утга"} */
-const WORDS=[
+
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7867d8">
+<title>K-Flash Quiz</title>
+<link rel="manifest" href="./manifest.json">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(150deg,#f6f1ff,#fff5fa);font-family:-apple-system,sans-serif;color:#30294c}
+.app{max-width:480px;margin:auto;padding:20px}
+.head,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;margin:8px 0}
+.card{background:white;border:1px solid #eee6ff;border-radius:24px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #5544a011}
+button{border:2px solid #eee8ff;background:white;border-radius:15px;padding:13px 9px;font-size:15px;font-weight:700;color:#342d50;cursor:pointer}
+button:disabled{opacity:.6}
+.primary{background:#7867d8;color:white;border:0}
+.secondary{background:#f5f1ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.day{background:#f8f5ff;min-height:60px}
+.day.active{background:#7867d8;color:white}
+.word{background:linear-gradient(135deg,#8876e7,#6652c3);color:white;border-radius:22px;text-align:center;padding:25px 12px;margin:16px 0;font-size:30px;font-weight:800;overflow-wrap:anywhere}
+.stats{display:flex;gap:8px}
+.stats div{background:#f8f5ff;border-radius:14px;padding:10px;text-align:center;flex:1}
+.stats b{display:block;font-size:18px}
+.note{text-align:center;min-height:30px;color:#7867d8;font-weight:700;margin-top:12px}
+.bar{height:7px;background:#eee9fb;border-radius:9px;margin:15px 0;overflow:hidden}
+.fill{height:100%;background:#72d8b4;width:0}
+.hide{display:none!important}
+input{width:100%;padding:14px;border:2px solid #eee8ff;border-radius:15px;font-size:20px;text-align:center}
+.list{background:#faf8ff;border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;gap:8px}
+.small{font-size:12px;color:#8b80aa}
+</style>
+</head>
+
+<body>
+<main class="app">
+<header class="head">
+  <div>
+    <h1>💜 Хамтдаа үгээ цээжлэе хөөрхнөө</h1>
+    <small>K-Flash Quiz · Солонгос хэл</small>
+  </div>
+  <b>⭐ <span id="totalScore">0</span></b>
+</header>
+
+<section class="card" id="home">
+  <div class="row">
+    <h2>📅 Миний өдрүүд</h2>
+    <button class="primary" id="addDay">＋ Өдөр</button>
+  </div>
+  <div class="grid" id="days"></div>
+</section>
+
+<section class="card hide" id="dayPage">
+  <div class="row">
+    <button class="secondary" id="back">← Буцах</button>
+    <button class="primary" id="addWord">＋ Үг нэмэх</button>
+  </div>
+  <h2 id="dayTitle"></h2>
+  <div class="stats">
+    <div><b id="wordCount">0</b><small>Үг</small></div>
+    <div><b id="learnedCount">0</b><small>Зөв</small></div>
+  </div>
+  <h3>Хариултын горим</h3>
+  <div class="grid">
+    <button id="chooseMode">☑️ Сонгох</button>
+    <button id="writeMode">⌨️ Бичих</button>
+  </div>
+  <p><button class="primary" id="startQuiz">Quiz эхлэх</button></p>
+  <h3>📚 Үгс</h3>
+  <div id="wordList"></div>
+</section>
+
+<section class="card hide" id="game">
+  <div class="row">
+    <button class="secondary" id="exitQuiz">← Буцах</button>
+    <b>⭐ <span id="score">0</span></b>
+  </div>
+  <div class="stats">
+    <div><b id="number">1/10</b><small>Асуулт</small></div>
+    <div><b id="seconds">30</b><small>Секунд</small></div>
+    <div><b id="lives">❤️❤️❤️</b><small>Амь</small></div>
+  </div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="word" id="question">Монгол үг</div>
+  <div id="choices" class="grid"></div>
+  <div id="typing" class="hide">
+    <input id="answer" placeholder="Солонгос үгээ бич..." autocomplete="off">
+    <p><button class="primary" id="submit">Хариулах</button></p>
+  </div>
+  <div class="note" id="note">Солонгос үгийг олоорой</div>
+  <div class="row">
+    <small>Combo ×<span id="combo">1</span></small>
+    <button id="skip">Алгасах →</button>
+  </div>
+</section>
+
+<section class="card hide" id="result">
+  <h2 id="resultTitle">Дууслаа!</h2>
+  <p id="summary"></p>
+  <div id="review"></div>
+  <button class="primary" id="retry">Дахин тоглох</button>
+  <button class="secondary" id="resultBack">Өдөр рүү буцах</button>
+</section>
+</main>
+
+<script>
+const START_WORDS = [
 {ko:"기가 막히다",mn:"хэлэх үггүй болох"},
 {ko:"기가 죽다",mn:"хулхи буух, номхрох"},
-{ko:"두 발 벌리다",mn:"хоёр хөлөө салгах, алцайлгах"},
+{ko:"두 발 벌리다",mn:"хоёр хөлөө салгах"},
 {ko:"발이 넓다",mn:"танил ихтэй"},
-{ko:"발이 묶이다",mn:"тушагдах, хөл уягдах"},
+{ko:"발이 묶이다",mn:"тушагдах"},
 {ko:"발 벗고 나서다",mn:"ханцуй шамлан орох"},
 {ko:"바람을 맞다",mn:"татгалзах"},
-{ko:"바람을 쐬다",mn:"салхилах, салхинд гарах"},
-{ko:"발목을 잡다",mn:"сул талыг нь мэдэх, ажилд дайчлах"},
+{ko:"바람을 쐬다",mn:"салхинд гарах"},
+{ko:"발목을 잡다",mn:"ажилд саад болох"},
 {ko:"발을 끊지 않다",mn:"холбоогоо таслахгүй байх"},
 {ko:"발을 빼다",mn:"харилцаагаа таслах"},
-{ko:"발걸음을 맞추다",mn:"алхaагаа тааруулах, хөл нийлүүлэн алхах"},
-{ko:"입이 벌어지다",mn:"ам ангайх, гайхах"},
-{ko:"입을 모으다",mn:"ам нийлүүлэн ярих"},
-{ko:"입맛에 맞다",mn:"хоолны амт таарах"},
-{ko:"입에 침이 마르다",mn:"амаа олохгүй ярих"},
+{ko:"발걸음을 맞추다",mn:"алхаагаа тааруулах"},
+{ko:"입이 벌어지다",mn:"ам ангайж гайхах"},
+{ko:"입을 모으다",mn:"ам нийлүүлэх"},
+{ko:"입맛에 맞다",mn:"амт таарах"},
+{ko:"입에 침이 마르다",mn:"магтаж ярих"},
 {ko:"입에 달고 다니다",mn:"амнаасаа салгахгүй байх"},
 {ko:"입만 아프다",mn:"амны гарз"},
 {ko:"입이 짧다",mn:"цамаан"},
-{ko:"진땀을 흘리다",mn:"хар хөлс цугтах"},
-{ko:"허리띠를 졸라매다",mn:"бүсээ чангалах"}, 
-{ko:"가슴에 새기다",mn:"сэтгэлд хоногших"},
-{ko:"목에 힘을 주다",mn:"бардамнах, бие тоох"},
-{ko:"가슴을 울리다",mn:"сэтгэлд хүрэх, хөдөлгөх"},
-{ko:"등 떠밀다",mn:"нүүр буруулах"},
-{ko:"앞뒤를 재다",mn:"наад цаадахыг тооцоолох"},
-{ko:"앞뒤를 안 재다",mn:"наад цаадахыг тооцоолохгүй байх"},
-{ko:"날개 돋친 듯이",mn:"маш сайн зарагдах"},
+{ko:"진땀을 흘리다",mn:"хар хөлс гарах"},
+{ko:"허리띠를 졸라매다",mn:"бүсээ чангалах"},
+{ko:"가슴에 새기다",mn:"сэтгэлд хоногшуулах"},
+{ko:"목에 힘을 주다",mn:"бие тоох"},
+{ko:"가슴을 울리다",mn:"сэтгэл хөдөлгөх"},
+{ko:"등 떠밀다",mn:"хүчээр түлхэх"},
+{ko:"앞뒤를 재다",mn:"наад цаадахыг тооцох"},
+{ko:"앞뒤를 안 재다",mn:"бодож тооцохгүй байх"},
+{ko:"날개 돋친 듯이",mn:"маш хурдан зарагдах"},
 {ko:"위아래 없다",mn:"ах захгүй"},
-{ko:"첫 단추를 잘못 끼우다",mn:"эхний алхмаа буруу хийх, буруу хөл дээрээ босох"},
+{ko:"첫 단추를 잘못 끼우다",mn:"эхний алхмаа буруу хийх"},
 {ko:"발 디딜 틈이 없다",mn:"хөл гишгэх зайгүй"}
 ];
 
+const $=id=>document.getElementById(id);
+const KEY="kflash_data_v2";
 
-let deck=[],i=0,score=0,combo=0,lives=3,t=30,clock,done=false,miss=[];
-
-const $=x=>document.getElementById(x);
-
-function mix(a){
-  return a.sort(()=>Math.random()-.5);
+let data=JSON.parse(localStorage.getItem(KEY)||"null");
+if(!data){
+  data={days:[{name:"Өдөр 1",words:START_WORDS.map(w=>({...w,learned:false}))}],score:0};
+  save();
 }
 
-function start(){
-  clearInterval(clock);
+let selected=0,mode="choose",deck=[],index=0,score=0,combo=0,lives=3,seconds=30,timer=null,locked=false,miss=[];
 
-  // WORDS доторх 31 үгийг санамсаргүй дарааллаар сонгоно
-  deck=mix([...WORDS]).slice(0,31);
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(data));
+  $("totalScore").textContent=data.score;
+}
 
-  i=score=combo=0;
-  lives=3;
-  miss=[];
+function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-.5);
+}
 
-  $("game").classList.remove("hide");
+function showHome(){
+  clearInterval(timer);
+  $("home").classList.remove("hide");
+  $("dayPage").classList.add("hide");
+  $("game").classList.add("hide");
   $("result").classList.add("hide");
-
-  show();
+  renderDays();
 }
 
-function show(){
-  // 31 асуулт дууссан үед quiz дуусна
-  if(i>=deck.length)return finish();
-
-  done=false;
-  t=30;
-
-  $("sec").textContent=t;
-  $("num").textContent=`${i+1}/${deck.length}`;
-
-  // Progress bar
-  $("fill").style.width=(i/deck.length)*100+"%";
-
-  $("word").textContent=deck[i].ko;
-  $("note").textContent="Утгыг нь сонгоорой";
-  $("combo").textContent=Math.max(1,combo);
-
-  let options=mix([
-    deck[i],
-    ...mix(WORDS.filter(x=>x.mn!==deck[i].mn)).slice(0,3)
-  ]);
-
-  $("choices").innerHTML="";
-
-  options.forEach(x=>{
-    let b=document.createElement("button");
-    b.textContent=x.mn;
-    b.onclick=()=>pick(b,x);
-    $("choices").append(b);
+function renderDays(){
+  $("days").innerHTML="";
+  data.days.forEach((day,i)=>{
+    const b=document.createElement("button");
+    b.className="day";
+    b.textContent=day.name+" · "+day.words.length+" үг";
+    b.onclick=()=>openDay(i);
+    $("days").append(b);
   });
+}
 
-  clock=setInterval(()=>{
-    t--;
-    $("sec").textContent=t;
+function addDay(){
+  data.days.push({name:"Өдөр "+(data.days.length+1),words:[]});
+  save();
+  renderDays();
+}
 
-    if(t<=0){
-      clearInterval(clock);
+function openDay(i){
+  selected=i;
+  $("home").classList.add("hide");
+  $("dayPage").classList.remove("hide");
+  $("game").classList.add("hide");
+  $("result").classList.add("hide");
+  renderDay();
+}
 
-      miss.push(deck[i]);
-      lives--;
-      combo=0;
+function renderDay(){
+  const day=data.days[selected];
+  $("dayTitle").textContent=day.name;
+  $("wordCount").textContent=day.words.length;
+  $("learnedCount").textContent=day.words.filter(w=>w.learned).length;
+  $("wordList").innerHTML="";
+  day.words.forEach((w,i)=>{
+    const div=document.createElement("div");
+    div.className="list";
+    const text=document.createElement("span");
+    text.textContent=w.ko+" — "+w.mn;
+    const del=document.createElement("button");
+    del.textContent="✕";
+    del.onclick=()=>{
+      day.words.splice(i,1);
+      save();renderDay();
+    };
+    div.append(text,del);
+    $("wordList").append(div);
+  });
+}
 
-      $("note").textContent="Хугацаа дууслаа · "+deck[i].mn;
+$("addDay").onclick=addDay;
+$("back").onclick=showHome;
 
-      next();
+$("addWord").onclick=()=>{
+  const ko=prompt("Солонгос үг:");
+  if(!ko||!ko.trim())return;
+  const mn=prompt("Монгол утга:");
+  if(!mn||!mn.trim())return;
+  data.days[selected].words.push({ko:ko.trim(),mn:mn.trim(),learned:false});
+  save();renderDay();
+};
+
+$("chooseMode").onclick=()=>{mode="choose";$("chooseMode").classList.add("primary");$("writeMode").classList.remove("primary")};
+$("writeMode").onclick=()=>{mode="write";$("writeMode").classList.add("primary");$("chooseMode").classList.remove("primary")};
+
+function startQuiz(){
+  const words=data.days[selected].words;
+  if(words.length<1){alert("Энэ өдөр үг алга байна. Эхлээд үг нэмээрэй.");return}
+  deck=shuffle(words);
+  index=score=combo=0;lives=3;miss=[];
+  $("dayPage").classList.add("hide");
+  $("result").classList.add("hide");
+  $("game").classList.remove("hide");
+  showQuestion();
+}
+
+$("startQuiz").onclick=startQuiz;
+
+function showQuestion(){
+  clearInterval(timer);
+  if(index>=deck.length||lives<=0){finish();return}
+  locked=false;seconds=30;
+  const w=deck[index];
+  $("number").textContent=(index+1)+"/"+deck.length;
+  $("seconds").textContent=seconds;
+  $("fill").style.width=(index/deck.length*100)+"%";
+  $("question").textContent=w.mn;
+  $("note").textContent="Монгол үгийн солонгос утгыг олоорой";
+  $("score").textContent=score;
+  $("combo").textContent=Math.max(1,combo);
+  $("lives").textContent="❤️".repeat(lives);
+  $("choices").innerHTML="";
+  $("typing").classList.toggle("hide",mode!=="write");
+
+  if(mode==="choose"){
+    const other=wordsForDay().filter(x=>x.ko!==w.ko);
+    const options=shuffle([w,...shuffle(other).slice(0,3)]);
+    options.forEach(x=>{
+      const b=document.createElement("button");
+      b.textContent=x.ko;
+      b.onclick=()=>answer(x.ko===w.ko,b);
+      $("choices").append(b);
+    });
+  }else{
+    $("answer").value="";
+    $("answer").focus();
+  }
+
+  timer=setInterval(()=>{
+    seconds--;
+    $("seconds").textContent=seconds;
+    if(seconds<=0){
+      clearInterval(timer);
+      wrong("Хугацаа дууслаа");
     }
   },1000);
 }
 
-function pick(b,x){
-  if(done)return;
+function wordsForDay(){return data.days[selected].words}
 
-  done=true;
-  clearInterval(clock);
-
-  document.querySelectorAll("#choices button").forEach(q=>{
-    q.disabled=true;
-  });
-
-  if(x.mn===deck[i].mn){
-    b.classList.add("good");
-
-    combo++;
-    score+=10+Math.min(combo,5)*2;
-
-    $("note").textContent="Зөв! Оноо нэмэгдлээ ✨";
+function answer(correct,button){
+  if(locked)return;
+  locked=true;clearInterval(timer);
+  if(button)button.classList.add(correct?"good":"bad");
+  if(correct){
+    combo++;score+=10+Math.min(combo,5)*2;
+    deck[index].learned=true;
+    $("note").textContent="Зөв! ✨";
   }else{
-    b.classList.add("bad");
-
-    lives--;
-    combo=0;
-    miss.push(deck[i]);
-
-    $("note").textContent="Зөв хариулт: "+deck[i].mn;
-
-    [...document.querySelectorAll("#choices button")]
-      .find(q=>q.textContent===deck[i].mn)
-      ?.classList.add("good");
+    lives--;combo=0;miss.push(deck[index]);
+    $("note").textContent="Зөв хариулт: "+deck[index].ko;
   }
-
-  next();
+  if(mode==="choose"){
+    [...$("choices").children].forEach(b=>{
+      b.disabled=true;
+      if(b.textContent===deck[index].ko)b.classList.add("good");
+    });
+  }
+  updateScore();
+  setTimeout(()=>{index++;showQuestion()},800);
 }
 
-function next(){
-  $("score").textContent=score;
-  $("life").textContent="❤️".repeat(Math.max(0,lives));
-  $("combo").textContent=Math.max(1,combo);
+function wrong(message){
+  if(locked)return;
+  locked=true;lives--;combo=0;miss.push(deck[index]);
+  $("note").textContent=message+" · "+deck[index].ko;
+  updateScore();
+  setTimeout(()=>{index++;showQuestion()},800);
+}
 
-  setTimeout(()=>{
-    i++;
-    show();
-  },850);
+$("submit").onclick=()=>{
+  const value=$("answer").value.trim().replace(/\s+/g,"");
+  const correct=deck[index].ko.replace(/\s+/g,"");
+  answer(value===correct);
+};
+
+$("answer").addEventListener("keydown",e=>{
+  if(e.key==="Enter")$("submit").click();
+});
+
+$("skip").onclick=()=>{
+  if(locked)return;
+  clearInterval(timer);
+  locked=true;miss.push(deck[index]);combo=0;
+  updateScore();
+  index++;showQuestion();
+};
+
+function updateScore(){
+  $("score").textContent=score;
+  $("lives").textContent="❤️".repeat(lives);
+  $("combo").textContent=Math.max(1,combo);
 }
 
 function finish(){
-  clearInterval(clock);
-
-  $("fill").style.width="100%";
-
+  clearInterval(timer);
+  data.score+=score;
+  save();
   $("game").classList.add("hide");
   $("result").classList.remove("hide");
-
-  $("title").textContent=
-    score>=100
-    ?"Маш сайн! 🏆"
-    :"Дахиад оролдоорой! 🌟";
-
-  $("summary").textContent=
-    `${score} оноо · ${deck.length-miss.length} зөв · ${miss.length} давтах үг`;
-
-  $("review").innerHTML=
-    miss.length
-    ?"Давтах үгс:<br>"+miss.map(x=>x.ko+" — "+x.mn).join("<br>")
-    :"Бүх үгийг зөв хариуллаа! Гайхалтай! 🎉";
+  $("fill").style.width="100%";
+  $("resultTitle").textContent=lives>0?"Маш сайн! 🏆":"Дахиад оролдоорой!";
+  $("summary").textContent=score+" оноо · "+(deck.length-miss.length)+" зөв · "+miss.length+" давтах үг";
+  $("review").innerHTML=miss.length
+    ?"<h3>Давтах үгс</h3>"+miss.map(w=>w.ko+" — "+w.mn).join("<br>")
+    :"Бүх үгийг зөв хариуллаа! 🎉";
+  renderDay();
 }
 
-$("skip").onclick=()=>{
-  if(!done){
-    done=true;
-    clearInterval(clock);
-    miss.push(deck[i]);
-    next();
-  }
-};
+$("retry").onclick=startQuiz;
+$("resultBack").onclick=()=>openDay(selected);
+$("exitQuiz").onclick=()=>openDay(selected);
 
-$("again").onclick=start;
+showHome();
 
-start();
-</script></body></html>
-
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+</script>
+</body>
+</html>
